@@ -9,6 +9,7 @@ A single-page, dependency-free website that teaches robot mapping and exploratio
 - **Frontier explorer**: pick a world, edit its walls, and watch frontier-based exploration finish the map.
 - **Race**: random walk vs. depth-first search vs. frontier exploration in the same world.
 - **Path planning**: click a goal and watch breadth-first search find the shortest path.
+- **Sandbox**: draw your own world and robot start, choose a sensor model (simple, cone with adjustable range and field of view, or 360° ring) and a strategy (random walk, DFS, frontier), then run it. Finished runs go into a results table, and “Copy share link” puts the whole setup in the URL so students can share worlds.
 
 Adapted from CSE 461 (Introduction to Robotics) lecture slides by Riad Ahmed, BRAC University.
 

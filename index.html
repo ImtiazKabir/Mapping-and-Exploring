@@ -157,6 +157,25 @@ select{font:15px Inter,system-ui,sans-serif;padding:8px 10px;border-radius:10px;
 .recipe .big{font-family:"Space Grotesk",sans-serif;font-weight:700;font-size:clamp(48px,7vw,76px);line-height:1;margin:18px 0 10px;letter-spacing:-.03em}
 .recipe .small{font-size:15px;color:var(--on-dark-muted)}
 
+/* sandbox */
+.stack{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:16px}
+.stack .card{gap:14px}
+.stack select{width:100%}
+.stack label.ctl{flex-wrap:wrap}
+.stack label.ctl select{flex:1;min-width:150px}
+.stack input[type=range]{flex:1;min-width:120px}
+.stack [hidden]{display:none!important}
+.sw-start{background:transparent;box-shadow:inset 0 0 0 2.5px #E8772E}
+.sw-heat{background:rgba(232,119,46,.45)}
+.tablewrap{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:14px}
+table.log{width:100%;border-collapse:collapse;font-size:15px;min-width:620px}
+table.log th,table.log td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);white-space:nowrap}
+table.log th{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600}
+table.log td.n{font-variant-numeric:tabular-nums;text-align:right}
+table.log th.n{text-align:right}
+table.log tr:last-child td{border-bottom:0}
+table.log tr.best td{background:#FDF1E7}
+
 footer{padding:40px 0 56px;color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
 footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 </style>
@@ -168,7 +187,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
   <div class="wrap">
     <a class="brand" href="#top"><i></i>Mapping &amp; Exploration</a>
     <nav aria-label="Sections">
-      <a href="#why">Why</a><a href="#grids">Grids</a><a href="#sensors">Sensors</a><a href="#mapping">Mapping</a><a href="#exploration">Exploration</a><a href="#race">Race</a><a href="#planning">Planning</a><a href="#summary">Summary</a>
+      <a href="#why">Why</a><a href="#grids">Grids</a><a href="#sensors">Sensors</a><a href="#mapping">Mapping</a><a href="#exploration">Exploration</a><a href="#race">Race</a><a href="#planning">Planning</a><a href="#sandbox">Sandbox</a><a href="#summary">Summary</a>
     </nav>
   </div>
 </header>
@@ -179,7 +198,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
       <p class="eyebrow">Introduction to Robotics · Robot Navigation</p>
       <h1>Mapping &amp; Exploration</h1>
       <p class="sub">How a robot builds a map of a place it has never seen, and knows when it’s finished. Every simulation on this page runs live, and most of them you can edit.</p>
-      <div class="cta"><a href="#grids">Start the lesson</a><a class="ghost" href="#exploration">Jump to the explorer</a></div>
+      <div class="cta"><a href="#grids">Start the lesson</a><a class="ghost" href="#sandbox">Build your own robot</a></div>
       <p class="credit">Adapted from CSE 461 lecture slides by Riad Ahmed, BRAC University.</p>
     </div>
     <div class="hero-fig">
@@ -391,6 +410,59 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
   </div>
 </section>
 
+<section class="block alt" id="sandbox">
+  <div class="wrap">
+    <p class="eyebrow">Sandbox</p>
+    <h2>Build your own world and robot</h2>
+    <p class="lead">Draw walls, place the robot, then choose its sensor and its strategy. Every finished run goes into the results table, so you can compare stacks on the same world. Share your world with a link.</p>
+
+    <div class="stack">
+      <div class="card">
+        <p class="tag">1 · World</p>
+        <div class="seg" role="group" aria-label="Drawing tool">
+          <button type="button" data-tool="wall" aria-pressed="true">Wall</button><button type="button" data-tool="erase" aria-pressed="false">Erase</button><button type="button" data-tool="robot" aria-pressed="false">Robot start</button>
+        </div>
+        <label class="ctl">Start from <select id="sx-preset"><option value="office">Office</option><option value="hall">Open hall</option><option value="maze">Random maze</option><option value="blank">Empty room</option></select></label>
+        <label class="ctl">Size <select id="sx-size"><option value="S">Small · 16 × 11</option><option value="M" selected>Medium · 24 × 16</option><option value="L">Large · 32 × 22</option></select></label>
+        <div class="btns"><button class="btn" type="button" id="sx-new">New random maze</button><button class="btn" type="button" id="sx-clear">Clear walls</button></div>
+      </div>
+      <div class="card">
+        <p class="tag">2 · Sensor model</p>
+        <label class="ctl">Type <select id="sx-sensor"><option value="simple">Simple: only my own cell</option><option value="cone" selected>Cone (depth sensor)</option><option value="ring">360° ring</option></select></label>
+        <label class="ctl" id="sx-R-row">Range R <input type="range" id="sx-R" min="1" max="10" step="0.5" value="4.5"><output id="sx-R-out">4.5</output></label>
+        <label class="ctl" id="sx-fov-row">Field of view <input type="range" id="sx-fov" min="20" max="330" step="10" value="70"><output id="sx-fov-out">70°</output></label>
+        <p class="hint" style="margin:0">Every robot can also feel a wall by bumping into it. A bump costs a step.</p>
+      </div>
+      <div class="card">
+        <p class="tag">3 · Strategy</p>
+        <label class="ctl">Algorithm <select id="sx-strat"><option value="random">Random walk</option><option value="dfs">Depth-first search</option><option value="frontier" selected>Frontier-based (nearest)</option></select></label>
+        <p class="hint" style="margin:0" id="sx-strat-desc"></p>
+      </div>
+    </div>
+
+    <div class="lab" style="margin-top:20px">
+      <div class="legend"><span><i class="sw sw-emp"></i>Empty</span><span><i class="sw sw-occ"></i>Wall</span><span><i class="sw sw-unk"></i>Unknown</span><span><i class="sw sw-fr"></i>Frontier</span><span><i class="sw sw-bot"></i>Robot</span><span><i class="sw sw-start"></i>Start</span><span><i class="sw sw-heat"></i>Visits</span></div>
+      <canvas id="sx-cv" role="img" aria-label="Sandbox: an editable world on the left and the robot's occupancy grid on the right" style="touch-action:none;cursor:crosshair"></canvas>
+      <div class="stats" id="sx-stats"></div>
+      <div class="controls" id="sx-ctl">
+        <div class="btns"><button class="btn primary" data-act="play">Play</button><button class="btn" data-act="step">Step</button><button class="btn" type="button" id="sx-skip">Skip to end</button><button class="btn" data-act="reset">Reset</button></div>
+        <label class="ctl">Speed <input type="range" data-act="speed" min="1" max="10" value="6"></label>
+      </div>
+      <div class="controls" style="margin-top:10px">
+        <label class="ctl"><input type="checkbox" id="sx-fr" checked> Frontier</label>
+        <label class="ctl"><input type="checkbox" id="sx-heat"> Visit heatmap</label>
+        <label class="ctl"><input type="checkbox" id="sx-ghost"> Hidden walls</label>
+        <button class="btn" type="button" id="sx-share">Copy share link</button><span class="hint" id="sx-share-msg" style="margin:0" aria-live="polite"></span>
+      </div>
+      <p class="hint">Draw on the left-hand world: drag to paint walls, or use “Robot start” to move the robot. Any edit restarts the run. Try the heatmap with depth-first search to see how often it drives back over the same cells.</p>
+    </div>
+
+    <h3 class="sub-h" style="margin-top:40px">Results</h3>
+    <div class="tablewrap"><table class="log" id="sx-log"><thead><tr><th class="n">#</th><th>World</th><th>Sensor</th><th>Strategy</th><th class="n">Steps</th><th class="n">Bumps</th><th class="n">Mapped</th></tr></thead><tbody></tbody></table></div>
+    <div class="controls"><button class="btn" type="button" id="sx-log-clear">Clear results</button><span class="hint" id="sx-log-empty" style="margin:0">Finish a run, or press “Skip to end”, to add it here. The fastest complete run on each world is highlighted.</span></div>
+  </div>
+</section>
+
 <section class="block darkband" id="summary">
   <div class="wrap">
     <p class="eyebrow" style="color:#F0954F">Summary</p>
@@ -426,8 +498,8 @@ const D4 = [[1,0],[-1,0],[0,1],[0,-1]];
 function rng(s){ return function(){ s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
 /* ---------- worlds ---------- */
-function genMaze(seed){
-  const r = rng(seed), cw = 11, ch = 7, NX = 2*cw+1, NY = 2*ch+1;
+function genMaze(seed, cw = 11, ch = 7){
+  const r = rng(seed), NX = 2*cw+1, NY = 2*ch+1;
   const g = Array.from({length:NY}, () => Array(NX).fill('#'));
   const seen = new Uint8Array(cw*ch), st = [[0,0]]; seen[0] = 1; g[1][1] = '.';
   while (st.length){
@@ -943,6 +1015,191 @@ const done = s => { s.playing = false; s.sync && s.sync(); };
   cv.addEventListener('pointerdown', e => { const hh = hit(cv, e, L, W); if (hh) setGoal(hh.j*W.NX + hh.i); });
   $('#pp-rand').addEventListener('click', randomGoal);
   sel.addEventListener('change', () => { W.set(sel.value); s.reset(); s.resize(); s.dirty = true; });
+}
+
+/* ---------- sandbox: draw a world, pick a stack, run it ---------- */
+{
+  const cv = $('#sx-cv'), statsEl = $('#sx-stats'), W = new World('office');
+  const SIZES = {S:[16,11], M:[24,16], L:[32,22]};
+  const STRAT = {
+    random: {name:'Random walk', desc:'Move to a random neighbouring cell that isn’t a known wall.'},
+    dfs: {name:'Depth-first search', desc:'Go to an unvisited neighbour. When there is none, drive back the way you came.'},
+    frontier: {name:'Frontier (nearest)', desc:'Plan a path to the nearest frontier cell, go look, repeat until no frontier is left.'}
+  };
+  const ui = {tool:'wall', sensor:'cone', R:4.5, fov:70, strat:'frontier'};
+  const CAPS = 20000;
+  let A, L, s = null, painting = null, runs = [], runNo = 0;
+
+  const blank = (NX, NY) => { const c = new Uint8Array(NX*NY); for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) if (!i || !j || i === NX-1 || j === NY-1) c[j*NX+i] = 1; return c; };
+  function load(NX, NY, cells, start){ W.key = 'custom'; W.NX = NX; W.NY = NY; W.cells = cells; W.start = start; W.recount(); reset(); if (s){ s.resize(); s.dirty = true; } }
+  function loadRows(rows, start){ const NX = rows[0].length, NY = rows.length, c = new Uint8Array(NX*NY); rows.forEach((r, j) => { for (let i = 0; i < NX; i++) c[j*NX+i] = r[i] === '#' ? 1 : 0; }); load(NX, NY, c, start.slice()); }
+  function sizeKey(){ return Object.keys(SIZES).find(k => SIZES[k][0] >= W.NX - 1 && SIZES[k][0] <= W.NX + 1 && Math.abs(SIZES[k][1] - W.NY) <= 1) || 'M'; }
+  function applyPreset(p){
+    const [NX, NY] = SIZES[$('#sx-size').value];
+    if (p === 'office' || p === 'hall'){ loadRows(WORLDS[p].rows, WORLDS[p].start); $('#sx-size').value = 'M'; }
+    else if (p === 'maze') loadRows(genMaze(Math.random()*1e9|0, Math.floor((NX-1)/2), Math.floor((NY-1)/2)), [1,1]);
+    else load(NX, NY, blank(NX, NY), [1,1]);
+  }
+
+  function sensorFn(){
+    const R = ui.R, B = ui.fov*Math.PI/360;
+    if (ui.sensor === 'simple') return (W, m, x, y) => { m[y*W.NX+x] = 1; };
+    if (ui.sensor === 'ring') return (W, m, x, y, h) => cone(W, m, x, y, h, R, Math.PI);
+    return (W, m, x, y, h) => cone(W, m, x, y, h, R, B);
+  }
+  function sensorName(){ return ui.sensor === 'simple' ? 'Simple (own cell)' : ui.sensor === 'ring' ? `360° ring, R ${ui.R}` : `Cone ${ui.fov}°, R ${ui.R}`; }
+  function reset(){
+    const N = W.NX*W.NY, [x,y] = W.start;
+    A = {W, m:new Uint8Array(N), x, y, h:0, steps:0, bumps:0, done:false, path:[], tgt:-1, vis:new Uint8Array(N), st:[], r:rng(Math.random()*1e9|0), visits:new Uint16Array(N), sense:sensorFn(), logged:false};
+    A.vis[y*W.NX+x] = 1; A.visits[y*W.NX+x] = 1; A.m[y*W.NX+x] = 1; A.sense(W, A.m, x, y, 0);
+    if (s){ s.playing = false; s.dirty = true; s.sync && s.sync(); }
+  }
+  // Move into neighbour n, or bump into it if it's a wall. Either way the sensor fires.
+  function attempt(n){
+    const NX = W.NX, i = n % NX, j = (n-i)/NX;
+    A.h = Math.atan2(j-A.y, i-A.x); A.steps++;
+    if (W.cells[n]){ A.m[n] = 2; A.bumps++; } else { A.x = i; A.y = j; A.m[n] = 1; A.visits[n]++; }
+    A.sense(W, A.m, A.x, A.y, A.h);
+  }
+  function step1(){
+    if (A.done) return;
+    const NX = W.NX, c = A.y*NX + A.x;
+    if (ui.strat === 'frontier'){
+      if (!A.path.length || A.m[A.tgt] !== 0){ if (!plan(A)){ A.done = true; return; } }
+      attempt(A.path.length ? A.path.shift() : A.tgt);
+    } else if (ui.strat === 'dfs'){
+      let went = false;
+      for (const [a,b] of D4){ const n = c+a+b*NX; if (A.m[n] !== 2 && !A.vis[n]){ A.vis[n] = 1; A.st.push(c); attempt(n); if (A.y*NX+A.x === c) A.st.pop(); went = true; break; } }
+      if (!went){ if (!A.st.length){ A.done = true; return; } attempt(A.st.pop()); }
+    } else {
+      const o = D4.map(([a,b]) => c+a+b*NX).filter(n => A.m[n] !== 2);
+      if (!o.length){ A.done = true; return; }
+      attempt(o[A.r()*o.length|0]);
+    }
+    if (complete(W, A.m) || A.steps >= CAPS) A.done = true;
+  }
+  function finish(){
+    s.playing = false; s.sync();
+    if (A.logged) return; A.logged = true;
+    runs.unshift({n: ++runNo, sig: worldSig(), world: `${W.NX} × ${W.NY} · ${W.free} free`, sensor: sensorName(), strat: STRAT[ui.strat].name, steps: A.steps, bumps: A.bumps, pct: pctM(W, A.m), ok: complete(W, A.m)});
+    runs = runs.slice(0, 12); renderLog();
+  }
+
+  /* results log */
+  function renderLog(){
+    const best = {};
+    for (const r of runs) if (r.ok && (!best[r.sig] || r.steps < best[r.sig].steps)) best[r.sig] = r;
+    $('#sx-log tbody').innerHTML = runs.map(r => `<tr class="${best[r.sig] === r ? 'best' : ''}"><td class="n">${r.n}</td><td>${r.world}</td><td>${r.sensor}</td><td>${r.strat}</td><td class="n">${r.steps}</td><td class="n">${r.bumps}</td><td class="n">${r.pct}%${r.ok ? '' : ' (gave up)'}</td></tr>`).join('');
+    $('#sx-log').style.display = runs.length ? '' : 'none';
+  }
+  $('#sx-log-clear').addEventListener('click', () => { runs = []; renderLog(); });
+
+  /* share links: #sandbox=v.NX.NY.sx.sy.sensor.R2.fov.strat.bits */
+  function bits(){
+    const b = new Uint8Array(Math.ceil(W.NX*W.NY/8));
+    for (let c = 0; c < W.NX*W.NY; c++) if (W.cells[c]) b[c>>3] |= 1 << (c & 7);
+    let bin = ''; b.forEach(v => { bin += String.fromCharCode(v); });
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function worldSig(){ return W.NX + '.' + W.NY + '.' + W.start.join('.') + '.' + bits(); }
+  function encode(){ return [1, W.NX, W.NY, W.start[0], W.start[1], ui.sensor, Math.round(ui.R*2), ui.fov, ui.strat, bits()].join('.'); }
+  function decode(str){
+    const p = str.split('.'); if (p.length !== 10 || p[0] !== '1') throw new Error('bad version');
+    const NX = +p[1], NY = +p[2], sx = +p[3], sy = +p[4];
+    if (!(NX >= 8 && NX <= 40 && NY >= 6 && NY <= 30 && sx > 0 && sy > 0 && sx < NX-1 && sy < NY-1)) throw new Error('bad size');
+    if (!['simple','cone','ring'].includes(p[5]) || !STRAT[p[8]]) throw new Error('bad stack');
+    const bin = atob(p[9].replace(/-/g, '+').replace(/_/g, '/')), cells = blank(NX, NY);
+    for (let c = 0; c < NX*NY; c++) if (bin.charCodeAt(c >> 3) >> (c & 7) & 1) cells[c] = 1;
+    for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) if (!i || !j || i === NX-1 || j === NY-1) cells[j*NX+i] = 1;
+    cells[sy*NX+sx] = 0;
+    ui.sensor = p[5]; ui.R = Math.min(10, Math.max(1, +p[6]/2)); ui.fov = Math.min(330, Math.max(20, +p[7])); ui.strat = p[8];
+    load(NX, NY, cells, [sx, sy]);
+  }
+  $('#sx-share').addEventListener('click', async () => {
+    const url = location.origin + location.pathname + '#sandbox=' + encode(), msg = $('#sx-share-msg');
+    history.replaceState(null, '', url);
+    try { await navigator.clipboard.writeText(url); msg.textContent = 'Link copied. Anyone who opens it gets this world and stack.'; }
+    catch { msg.textContent = 'Copy the link from the address bar.'; }
+  });
+
+  /* drawing */
+  s = addSim({cv, playing:false, interval: () => 120/s.speed,
+    reset, finished: () => A.done,
+    tick(){ const k = s.playing && s.speed > 2 ? Math.round(s.speed/2) : 1; for (let i = 0; i < k && !A.done; i++) step1(); if (A.done) finish(); },
+    resize(){ L = layoutN(cv.clientWidth, W, 2, {maxCs:30, minCs:9}); s.g = setSize(cv, L.h); },
+    draw(){
+      const g = s.g, cs = L.cs, [a, b] = L.p, NX = W.NX; g.clearRect(0, 0, cv.clientWidth, L.h);
+      label(g, 'World: draw here', a.ox, a.oy-24); label(g, 'The robot’s map', b.ox, b.oy-24);
+      grid(g, W, null, a.ox, a.oy, cs);
+      const [sx, sy] = W.start; g.strokeStyle = C.bot; g.lineWidth = Math.max(2, cs*.12); g.strokeRect(a.ox+sx*cs+2, a.oy+sy*cs+2, cs-4, cs-4);
+      if (ui.sensor !== 'simple') wedge(g, a.ox, a.oy, cs, A.x, A.y, A.h, ui.R, ui.sensor === 'ring' ? Math.PI : ui.fov*Math.PI/360);
+      bot(g, a.ox, a.oy, cs, A.x, A.y, A.h);
+      grid(g, W, A.m, b.ox, b.oy, cs, {fr: $('#sx-fr').checked, ghost: $('#sx-ghost').checked});
+      if ($('#sx-heat').checked){
+        let mx = 1; for (const v of A.visits) if (v > mx) mx = v;
+        for (let c = 0; c < NX*W.NY; c++){ const v = A.visits[c]; if (!v) continue; const i = c % NX, j = (c-i)/NX;
+          g.fillStyle = `rgba(232,119,46,${(.12 + .6*v/mx).toFixed(3)})`; g.fillRect(b.ox+i*cs+1, b.oy+j*cs+1, cs-2, cs-2); }
+      }
+      if (ui.strat === 'frontier') pathLine(g, A, b.ox, b.oy, cs);
+      bot(g, b.ox, b.oy, cs, A.x, A.y, A.h);
+      const p = pctM(W, A.m);
+      setHTML(statsEl, `<span>Steps <b>${A.steps}</b></span><span>Bumps <b>${A.bumps}</b></span><span>Free space mapped <b>${p}%</b></span><span>Frontier cells <b>${countF(A.m, NX)}</b></span>` +
+        (A.done ? `<span class="done">${complete(W, A.m) ? 'Map complete' : 'Gave up: ' + (A.steps >= CAPS ? 'step limit reached' : 'nowhere left to go')}</span>` : ''));
+    }});
+
+  /* painting on the world panel */
+  function paint(i, j){
+    if (i <= 0 || j <= 0 || i >= W.NX-1 || j >= W.NY-1) return;
+    if (i === W.start[0] && j === W.start[1]) return;
+    const c = j*W.NX+i; if (W.cells[c] === painting) return;
+    W.cells[c] = painting; W.recount(); reset();
+  }
+  cv.addEventListener('pointerdown', e => {
+    const h = hit(cv, e, L, W); if (!h || h.k !== 0) return;
+    e.preventDefault(); cv.setPointerCapture(e.pointerId);
+    const {i, j} = h;
+    if (ui.tool === 'robot'){
+      if (i > 0 && j > 0 && i < W.NX-1 && j < W.NY-1){ W.cells[j*W.NX+i] = 0; W.start = [i, j]; W.recount(); reset(); }
+      return;
+    }
+    painting = ui.tool === 'wall' ? 1 : 0; paint(i, j);
+  });
+  cv.addEventListener('pointermove', e => { if (painting === null) return; const h = hit(cv, e, L, W); if (h && h.k === 0) paint(h.i, h.j); });
+  const stop = () => { painting = null; };
+  cv.addEventListener('pointerup', stop); cv.addEventListener('pointercancel', stop);
+
+  /* controls */
+  document.querySelectorAll('#sandbox [data-tool]').forEach(btn => btn.addEventListener('click', () => {
+    ui.tool = btn.dataset.tool;
+    document.querySelectorAll('#sandbox [data-tool]').forEach(x => x.setAttribute('aria-pressed', String(x === btn)));
+  }));
+  const R = $('#sx-R'), F = $('#sx-fov'), S = $('#sx-sensor'), T = $('#sx-strat');
+  function syncUI(){
+    S.value = ui.sensor; T.value = ui.strat; R.value = ui.R; F.value = ui.fov;
+    $('#sx-R-out').textContent = ui.R; $('#sx-fov-out').textContent = ui.fov + '°';
+    $('#sx-R-row').hidden = ui.sensor === 'simple'; $('#sx-fov-row').hidden = ui.sensor !== 'cone';
+    $('#sx-strat-desc').textContent = STRAT[ui.strat].desc;
+    $('#sx-size').value = sizeKey();
+  }
+  S.addEventListener('change', () => { ui.sensor = S.value; syncUI(); reset(); });
+  T.addEventListener('change', () => { ui.strat = T.value; syncUI(); reset(); });
+  R.addEventListener('input', () => { ui.R = +R.value; syncUI(); reset(); });
+  F.addEventListener('input', () => { ui.fov = +F.value; syncUI(); reset(); });
+  $('#sx-preset').addEventListener('change', e => { applyPreset(e.target.value); syncUI(); });
+  $('#sx-size').addEventListener('change', () => { const p = $('#sx-preset').value; applyPreset(p === 'office' || p === 'hall' ? 'blank' : p); if (p === 'office' || p === 'hall') $('#sx-preset').value = 'blank'; syncUI(); });
+  $('#sx-new').addEventListener('click', () => { $('#sx-preset').value = 'maze'; applyPreset('maze'); syncUI(); });
+  $('#sx-clear').addEventListener('click', () => { load(W.NX, W.NY, blank(W.NX, W.NY), W.start.slice()); });
+  ['#sx-fr', '#sx-heat', '#sx-ghost'].forEach(q => $(q).addEventListener('change', () => { s.dirty = true; }));
+  $('#sx-skip').addEventListener('click', () => { if (A.done) return; while (!A.done) step1(); finish(); s.dirty = true; });
+
+  reset(); controls($('#sx-ctl'), s); syncUI(); renderLog();
+  if (location.hash.startsWith('#sandbox=')){
+    try { decode(location.hash.slice(9)); $('#sx-preset').value = 'blank'; syncUI();
+      const go = () => $('#sandbox').scrollIntoView({behavior:'instant', block:'start'});
+      if (document.readyState === 'complete') setTimeout(go, 50); else addEventListener('load', () => setTimeout(go, 50));
+    }
+    catch { $('#sx-share-msg').textContent = 'That share link could not be read, so the default world is shown.'; }
+  }
 }
 
 requestAnimationFrame(frame);
