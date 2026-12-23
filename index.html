@@ -1,0 +1,952 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mapping &amp; Exploration · Robot Navigation</title>
+<meta name="description" content="An interactive lesson on robot mapping and exploration: occupancy grids, sensor models, and frontier-based exploration, with simulations you can run and edit.">
+<meta property="og:title" content="Mapping & Exploration · Robot Navigation">
+<meta property="og:description" content="Occupancy grids, sensor models and frontier-based exploration, with simulations you can run and edit.">
+<meta name="theme-color" content="#14202E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2314202E'/%3E%3Crect x='6' y='6' width='9' height='9' fill='%23F1EDE4'/%3E%3Crect x='17' y='6' width='9' height='9' fill='%232F6FD6'/%3E%3Crect x='6' y='17' width='9' height='9' fill='%23F1EDE4'/%3E%3Ccircle cx='21.5' cy='21.5' r='4.5' fill='%23E8772E'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F6F4EF; --bg2:#ECE8DF; --card:#FBFAF6; --ink:#14202E; --text:#3A4656; --muted:#5B6472; --line:#DDD7CA;
+  --accent:#E8772E; --accent-text:#B5541A; --blue:#2F6FD6; --blue-text:#2459B8;
+  --dark:#14202E; --dark2:#1E2C3D; --on-dark:#F3EFE6; --on-dark-muted:#B8C4D2;
+  --radius:16px; color-scheme:light;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:"Space Grotesk",system-ui,sans-serif;line-height:1.1;margin:0;letter-spacing:-.02em;font-weight:600}
+p{margin:0}
+a{color:var(--blue-text)}
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+@media (max-width:600px){.wrap{padding:0 16px}}
+.skip{position:absolute;left:-999px;top:8px;background:var(--ink);color:var(--on-dark);padding:8px 14px;border-radius:8px;z-index:20}
+.skip:focus{left:16px}
+
+/* nav */
+.nav{position:sticky;top:0;z-index:10;background:rgba(246,244,239,.92);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.nav .wrap{display:flex;align-items:center;gap:28px;height:56px}
+.brand{font-family:"Space Grotesk",sans-serif;font-weight:700;color:var(--ink);text-decoration:none;white-space:nowrap;display:flex;align-items:center;gap:10px}
+.brand i{width:14px;height:14px;border-radius:50%;background:var(--accent);display:inline-block}
+.nav nav{display:flex;gap:20px;overflow-x:auto;scrollbar-width:none;mask-image:linear-gradient(90deg,#000 90%,transparent)}
+.nav nav::-webkit-scrollbar{display:none}
+.nav nav a{color:var(--text);text-decoration:none;font-size:15px;white-space:nowrap;padding:4px 0}
+.nav nav a:hover{color:var(--ink)}
+
+/* hero */
+.hero{background:var(--dark);color:var(--on-dark);padding:72px 0 80px}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:48px;align-items:center}
+@media (max-width:900px){.hero .wrap{grid-template-columns:1fr}}
+.hero h1{font-size:clamp(44px,7vw,84px);font-weight:700;letter-spacing:-.035em;margin:0 0 20px}
+.hero .sub{font-size:clamp(19px,2.2vw,23px);color:#D9E1EA;max-width:520px}
+.hero .credit{font-size:14px;color:var(--on-dark-muted);margin-top:28px}
+.hero .eyebrow{color:#F0954F}
+.hero-fig canvas{display:block;width:100%;border-radius:10px}
+.hero-fig .row{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-top:12px;font-size:14px;color:var(--on-dark-muted)}
+.hero .btn{background:transparent;color:var(--on-dark);border-color:rgba(255,255,255,.25)}
+.cta{display:inline-flex;margin-top:32px;gap:12px;flex-wrap:wrap}
+.cta a{font-weight:600;text-decoration:none;padding:12px 20px;border-radius:12px;background:var(--accent);color:var(--ink)}
+.cta a.ghost{background:transparent;color:var(--on-dark);border:1px solid rgba(255,255,255,.25)}
+
+/* sections */
+section.block{padding:88px 0;border-top:1px solid var(--line)}
+section.alt{background:var(--bg2)}
+section.darkband{background:var(--dark);color:var(--on-dark);border-top:0}
+.eyebrow{font-size:13px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--accent-text);margin:0 0 12px}
+h2{font-size:clamp(30px,4.4vw,46px);margin-bottom:16px}
+h3{font-size:22px}
+.lead{font-size:clamp(18px,2vw,20px);color:var(--text);max-width:760px;margin:0 0 32px}
+.darkband .lead{color:var(--on-dark-muted)}
+.sub-h{margin:56px 0 12px}
+
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:24px;display:flex;flex-direction:column;gap:8px}
+.card h3{font-size:22px}
+.card p{color:var(--text)}
+.card.ink{background:var(--dark);border-color:var(--dark);color:var(--on-dark)}
+.card.ink p{color:var(--on-dark-muted)}
+.tag{font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--accent-text)}
+.card.ink .tag{color:#F0954F}
+.pill{align-self:flex-start;margin-top:auto;font-size:13px;font-weight:600;background:var(--accent);color:var(--ink);padding:3px 12px;border-radius:999px}
+.num{font-family:"Space Grotesk",sans-serif;font-weight:700;font-size:40px;line-height:1;color:var(--accent)}
+.callout{margin-top:24px;background:var(--dark);color:var(--on-dark);border-radius:var(--radius);padding:22px 28px;font-size:18px}
+.callout b{color:#F0954F}
+
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.55fr);gap:40px;align-items:start}
+@media (max-width:900px){.split{grid-template-columns:1fr;gap:24px}}
+
+/* labs */
+.lab{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px}
+@media (max-width:600px){.lab{padding:14px;border-radius:16px}}
+.lab canvas{display:block;width:100%;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.lab .head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.lab .title{font-family:"Space Grotesk",sans-serif;font-weight:600;font-size:18px}
+.live{font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--accent-text);display:inline-flex;align-items:center;gap:6px}
+.live::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--accent)}
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin-top:16px}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.btn{font:600 15px Inter,system-ui,sans-serif;padding:9px 16px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer;min-height:40px}
+.btn:hover{border-color:#bfb8a8}
+.btn.primary{background:var(--ink);color:var(--on-dark);border-color:var(--ink);min-width:88px}
+.btn:focus-visible,input:focus-visible,select:focus-visible,.seg button:focus-visible,a:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
+.seg button{font:600 14px Inter,system-ui,sans-serif;border:0;background:transparent;padding:9px 14px;cursor:pointer;color:var(--text);min-height:40px}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--on-dark)}
+label.ctl{display:inline-flex;align-items:center;gap:10px;font-size:15px;color:var(--text)}
+label.ctl output{font-variant-numeric:tabular-nums;color:var(--ink);font-weight:600;min-width:3.2em}
+input[type=range]{accent-color:var(--accent);width:140px}
+input[type=checkbox]{accent-color:var(--accent);width:18px;height:18px}
+select{font:15px Inter,system-ui,sans-serif;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink);min-height:40px}
+.stats{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:14px;font-size:15px;color:var(--text);min-height:24px}
+.stats b{color:var(--ink);font-variant-numeric:tabular-nums}
+.stats .done{color:var(--accent-text);font-weight:600}
+.hint{font-size:14px;color:var(--muted);margin-top:10px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:14px;color:var(--text);margin-bottom:12px}
+.sw{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:6px}
+.sw-emp{background:#FBFAF6;box-shadow:inset 0 0 0 1.5px #B9BFC8}
+.sw-occ{background:#1C2633}.sw-unk{background:#B9BFC8}.sw-obs{background:#8B95A3}.sw-fr{background:#2F6FD6}
+.sw-bot{background:#E8772E;border-radius:50%}.sw-wave{background:rgba(47,111,214,.35)}
+
+/* step list */
+.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.steps li{display:grid;grid-template-columns:44px 1fr;gap:4px 12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;transition:background .2s,border-color .2s}
+.steps li .num{font-size:30px;grid-row:span 2}
+.steps li b{font-family:"Space Grotesk",sans-serif;font-size:18px}
+.steps li span{font-size:15px;color:var(--text)}
+.steps li.on{background:var(--dark);border-color:var(--dark)}
+.steps.h{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin-bottom:20px}
+.steps li.on b{color:var(--on-dark)} .steps li.on span{color:var(--on-dark-muted)}
+
+/* regions */
+.regions{display:flex;flex-direction:column;gap:10px;margin:20px 0}
+.region{display:flex;gap:14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px}
+.region .sw{width:28px;height:28px;margin:0;flex:none;border-radius:6px}
+.region b{display:block;font-family:"Space Grotesk",sans-serif}
+.region span{font-size:15px;color:var(--text)}
+
+/* figures */
+.gallery{display:grid;grid-template-columns:1.6fr 1fr;gap:20px}
+@media (max-width:800px){.gallery{grid-template-columns:1fr}}
+.gallery figure{margin:0;display:flex;flex-direction:column;gap:8px}
+.gallery img{width:100%;border-radius:12px;background:var(--card);border:1px solid var(--line);object-fit:contain}
+.gallery figcaption{font-size:14px;color:var(--muted)}
+.gallery .col{display:flex;flex-direction:column;gap:20px}
+
+/* race bars */
+.bars{display:flex;flex-direction:column;gap:10px;margin-top:18px}
+.bar{display:grid;grid-template-columns:150px 1fr 190px;gap:12px;align-items:center;font-size:15px}
+@media (max-width:600px){.bar{grid-template-columns:1fr;gap:4px}}
+.bar .track{height:14px;background:var(--bg2);border-radius:999px;overflow:hidden}
+.bar .fill{display:block;height:100%;border-radius:999px;width:0;transition:width .15s linear}
+.bar .val{font-variant-numeric:tabular-nums;color:var(--text)}
+.bar .val b{color:var(--ink)}
+
+/* summary */
+.recipes{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+@media (max-width:800px){.recipes{grid-template-columns:1fr}}
+.recipe{background:var(--dark2);border-radius:20px;padding:32px}
+.recipe .eq{font-size:20px;color:#D9E1EA}
+.recipe .big{font-family:"Space Grotesk",sans-serif;font-weight:700;font-size:clamp(48px,7vw,76px);line-height:1;margin:18px 0 10px;letter-spacing:-.03em}
+.recipe .small{font-size:15px;color:var(--on-dark-muted)}
+
+footer{padding:40px 0 56px;color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
+footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="#top"><i></i>Mapping &amp; Exploration</a>
+    <nav aria-label="Sections">
+      <a href="#why">Why</a><a href="#grids">Grids</a><a href="#sensors">Sensors</a><a href="#mapping">Mapping</a><a href="#exploration">Exploration</a><a href="#race">Race</a><a href="#planning">Planning</a><a href="#summary">Summary</a>
+    </nav>
+  </div>
+</header>
+
+<section class="hero" id="top">
+  <div class="wrap">
+    <div>
+      <p class="eyebrow">Introduction to Robotics · Robot Navigation</p>
+      <h1>Mapping &amp; Exploration</h1>
+      <p class="sub">How a robot builds a map of a place it has never seen, and knows when it’s finished. Every simulation on this page runs live, and most of them you can edit.</p>
+      <div class="cta"><a href="#grids">Start the lesson</a><a class="ghost" href="#exploration">Jump to the explorer</a></div>
+      <p class="credit">Adapted from CSE 461 lecture slides by Riad Ahmed, BRAC University.</p>
+    </div>
+    <div class="hero-fig">
+      <canvas id="hero-cv" role="img" aria-label="Animation: a robot explores an unknown floor plan, turning grey unknown cells into free space and walls, guided by blue frontier cells"></canvas>
+      <div class="row"><span>Grey: unknown · White: free · Dark: walls · Blue: frontier</span><button class="btn" id="hero-play" aria-pressed="false">Pause</button></div>
+    </div>
+  </div>
+</section>
+
+<main id="main">
+
+<section class="block" id="why">
+  <div class="wrap">
+    <p class="eyebrow">Robot navigation</p>
+    <h2>Navigation asks four questions</h2>
+    <p class="lead">Path planning and localization assume the robot already knows something about the world. This lesson is about the two questions that build that knowledge.</p>
+    <div class="cards">
+      <div class="card"><p class="tag">Path planning</p><h3>How do I get to my goal?</h3><p>Find a route through the space.</p></div>
+      <div class="card"><p class="tag">Localization</p><h3>Where am I?</h3><p>Estimate position from sensors and motion.</p></div>
+      <div class="card ink"><p class="tag">Mapping</p><h3>Where have I been?</h3><p>Remember the shape of the space already visited.</p><span class="pill">This lesson</span></div>
+      <div class="card ink"><p class="tag">Exploration</p><h3>Where haven’t I been?</h3><p>Find, and go to, what hasn’t been seen yet.</p><span class="pill">This lesson</span></div>
+    </div>
+
+    <h3 class="sub-h" style="font-size:28px">Without a map, every trip is the robot’s first trip.</h3>
+    <p class="lead" style="margin-bottom:24px">It walks into the same fire twice. A map turns experience into memory, so next time it can plan around the hazard. You’re roaming an unknown space: what can you learn about it?</p>
+    <div class="cards">
+      <div class="card"><p class="tag">Mapping</p><h3>Build a memory</h3><p>As you move, record the shape of the space you have passed through.</p></div>
+      <div class="card"><p class="tag" style="color:var(--blue-text)">Exploration</p><h3>Cover everything</h3><p>You don’t know the shape or size of the world. How do you make sure you’ve seen all of it?</p></div>
+    </div>
+    <div class="cards" style="margin-top:16px">
+      <div class="card"><h3>Return home</h3><p>Find the way back to the charger after a task.</p></div>
+      <div class="card"><h3>Clean a new room</h3><p>Cover every patch of floor without wasted passes.</p></div>
+      <div class="card"><h3>Search for survivors</h3><p>Sweep a disaster site systematically, missing nothing.</p></div>
+      <div class="card"><h3>Map a collapsed mine</h3><p>Draw a floor plan of a place too dangerous for people.</p></div>
+    </div>
+    <p class="callout">Mapping and exploration are families of algorithms. Here we focus on one: the <b>occupancy grid</b>.</p>
+  </div>
+</section>
+
+<section class="block alt" id="grids">
+  <div class="wrap">
+    <p class="eyebrow">Occupancy grids</p>
+    <h2>What is an occupancy grid?</h2>
+    <p class="lead">Chop the world into cells. Each cell holds one of three states: <b>empty</b>, <b>occupied</b> or <b>unknown</b>. Drag the slider to change the cell size, and hover a cell to see which patch of the world it stands for.</p>
+    <div class="lab">
+      <div class="head"><span class="title">From a real floor plan to a grid</span><span class="live">Interactive</span></div>
+      <canvas id="og-cv" role="img" aria-label="A continuous floor plan on the left and the occupancy grid made from it on the right"></canvas>
+      <div class="controls">
+        <label class="ctl">Cells across <input type="range" id="og-res" min="8" max="48" step="2" value="24"><output id="og-res-out">24</output></label>
+      </div>
+      <div class="stats" id="og-out"></div>
+      <p class="hint">Notice how the round bump and the diagonal corner become staircases of occupied cells. Smaller cells give a more faithful map, at the cost of memory and computation.</p>
+    </div>
+
+    <h3 class="sub-h">Occupancy grids in the wild</h3>
+    <div class="gallery">
+      <figure><img src="assets/map-2d.jpg" alt="2D occupancy grid from a range sensor: white free corridors bounded by dark wall cells, surrounded by grey unknown cells" width="1568" height="608" loading="lazy"><figcaption>2D grid from a range sensor. White: free. Dark: walls. Grey: never seen.</figcaption></figure>
+      <div class="col">
+        <figure><img src="assets/map-3d.jpg" alt="3D voxel map of a corridor junction, coloured by height" width="511" height="279" loading="lazy"><figcaption>The same idea in 3D: a voxel map of a corridor.</figcaption></figure>
+        <figure><img src="assets/map-home.jpg" alt="Lidar map of a home with rooms labelled Foyer, Living Room, Hall, Kitchen and Dining Room" width="274" height="166" loading="lazy"><figcaption>A lidar home map with labelled rooms.</figcaption></figure>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="sensors">
+  <div class="wrap">
+    <p class="eyebrow">Sensor models</p>
+    <h2>A sensor model turns readings into cell values</h2>
+    <p class="lead">A sensor never says “cell (5, 7) is occupied”. It reports a raw number, such as a distance. The sensor model is the set of rules that converts that number into labels on grid cells, and every kind of sensor (a LIDAR or depth camera, a 360° ranging ring) needs its own.</p>
+    <div class="split">
+      <div>
+        <h3>A depth-sensor model</h3>
+        <p style="color:var(--text);margin-top:10px">The sensor at point <b>p</b> reports a distance <b>r</b>. We trust it up to range <b>R</b> and angle <b>B</b>.</p>
+        <div class="regions">
+          <div class="region"><i class="sw sw-emp"></i><div><b>Region 1 · closer than r</b><span>Probably empty</span></div></div>
+          <div class="region"><i class="sw sw-occ"></i><div><b>Region 2 · at distance r</b><span>Probably an obstacle</span></div></div>
+          <div class="region"><i class="sw sw-obs"></i><div><b>Region 3 · beyond r</b><span>Unknown: hidden behind it</span></div></div>
+        </div>
+        <p class="hint" style="margin-top:0">Light grey cells are outside the sensor’s view. Outlined cells are real obstacles the sensor hasn’t hit.</p>
+      </div>
+      <div class="lab">
+        <div class="head"><span class="title">Aim the sensor</span>
+          <div class="seg" role="group" aria-label="Pointer mode"><button type="button" data-mode="aim" aria-pressed="true">Aim</button><button type="button" data-mode="edit" aria-pressed="false">Edit obstacles</button></div>
+        </div>
+        <canvas id="sm-cv" role="img" aria-label="A depth sensor's cone over a grid, showing which cells it marks empty, occupied, or hidden" style="cursor:crosshair"></canvas>
+        <div class="controls">
+          <label class="ctl">Range R <input type="range" id="sm-R" min="2" max="16" step="0.5" value="10"><output id="sm-R-out">10</output></label>
+          <label class="ctl">Angle B <input type="range" id="sm-B" min="4" max="70" step="1" value="18"><output id="sm-B-out">±18°</output></label>
+          <label class="ctl"><input type="checkbox" id="sm-auto" checked> Sweep</label>
+        </div>
+        <div class="stats" id="sm-stats"></div>
+        <p class="hint">Move the pointer over the grid (or tap) to aim. Switch to “Edit obstacles” and click cells to add or remove them.</p>
+      </div>
+    </div>
+
+    <h3 class="sub-h">Two sensor models, one walk</h3>
+    <p class="lead" style="margin-bottom:20px">Same robot, same path. The simplest model only learns about the cell it is standing on. The better model paints the whole cone.</p>
+    <div class="lab">
+      <canvas id="sb-cv" role="img" aria-label="Two maps built from the same walk: one from the simplest sensor model, one from the cone model"></canvas>
+      <div class="stats" id="sb-stats"></div>
+      <div class="controls" id="sb-ctl">
+        <div class="btns"><button class="btn primary" data-act="play">Play</button><button class="btn" data-act="step">Step</button><button class="btn" data-act="reset">Reset</button></div>
+        <label class="ctl">Speed <input type="range" data-act="speed" min="1" max="10" value="5"></label>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="block alt" id="mapping">
+  <div class="wrap">
+    <p class="eyebrow">Mapping</p>
+    <h2>A simple occupancy-grid mapping algorithm</h2>
+    <p class="lead">Run it one phase at a time with <b>Step</b> and watch which line of the algorithm is executing. Left: the real world, hidden from the robot. Right: what the robot has learned.</p>
+    <div>
+      <ol class="steps h" id="al-steps">
+        <li><span class="num">1</span><b>Initialize</b><span>Every cell starts unknown. Pick a start position and heading.</span></li>
+        <li><span class="num">2</span><b>Update</b><span>Mark your cell empty, then use the sensor model to mark visible cells empty or occupied.</span></li>
+        <li><span class="num">3</span><b>Move</b><span>Look at the neighbouring cells (outlined). Pick an empty one at random and go.</span></li>
+        <li><span class="num">4</span><b>Repeat</b><span>Go back to step 2 until you decide you’re done.</span></li>
+      </ol>
+      <div class="lab">
+        <canvas id="al-cv" role="img" aria-label="The real world next to the robot's occupancy grid, built by a random walk"></canvas>
+        <div class="stats" id="al-stats"></div>
+        <div class="controls" id="al-ctl">
+          <div class="btns"><button class="btn primary" data-act="play">Play</button><button class="btn" data-act="step">Step</button><button class="btn" data-act="reset">Reset</button></div>
+          <label class="ctl">Speed <input type="range" data-act="speed" min="1" max="10" value="6"></label>
+        </div>
+        <p class="hint">Early on the map fills fast. Then the random walk keeps wandering through rooms it already knows, and the last few percent take most of the time. Step 4 also has no real stopping rule.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="exploration">
+  <div class="wrap">
+    <p class="eyebrow">Exploration</p>
+    <h2>Exploring a grid isn’t ordinary graph search</h2>
+    <p class="lead">In a program, backtracking is free. For a robot, every step back costs time and battery. Depth-first search reaches every cell, but the robot must physically drive back out of every dead end. The better choice is <b>frontier-based exploration</b>.</p>
+    <div class="split">
+      <div>
+        <div class="card ink" style="padding:28px"><p class="tag">Definition</p><p style="font-size:22px;line-height:1.35;color:var(--on-dark)">A <b>frontier cell</b> is an <b style="color:#9FC0FF">unknown</b> cell next to at least one <b>empty</b> cell.</p></div>
+        <p style="color:var(--text);margin:18px 0 14px">It is exactly where the next sensor reading can teach you something new.</p>
+        <ol class="steps">
+          <li><span class="num">1</span><b>Find the frontier</b><span>Every unknown cell that touches known free space (blue).</span></li>
+          <li><span class="num">2</span><b>Pick one</b><span>For example the closest, by path distance.</span></li>
+          <li><span class="num">3</span><b>Go and look</b><span>Plan a path there (dashed) and keep updating the map on the way.</span></li>
+        </ol>
+        <p style="color:var(--text);margin-top:18px"><b>Done when</b> no frontier cells are left: the map is complete. In a finite world, any algorithm that systematically visits frontiers is guaranteed to cover all of it.</p>
+      </div>
+      <div class="lab">
+        <div class="head"><span class="title">Frontier explorer</span>
+          <label class="ctl">World <select id="fx-world"><option value="office">Office</option><option value="hall">Open hall</option><option value="maze">Corridors</option></select></label>
+        </div>
+        <div class="legend"><span><i class="sw sw-emp"></i>Empty</span><span><i class="sw sw-occ"></i>Occupied</span><span><i class="sw sw-unk"></i>Unknown</span><span><i class="sw sw-fr"></i>Frontier</span><span><i class="sw sw-bot"></i>Robot</span></div>
+        <canvas id="fx-cv" role="img" aria-label="A robot exploring with frontier-based exploration; blue frontier cells and a dashed planned path" style="cursor:cell"></canvas>
+        <div class="stats" id="fx-stats"></div>
+        <div class="controls" id="fx-ctl">
+          <div class="btns"><button class="btn primary" data-act="play">Play</button><button class="btn" data-act="step">Step</button><button class="btn" data-act="reset">Reset</button></div>
+          <label class="ctl">Speed <input type="range" data-act="speed" min="1" max="10" value="5"></label>
+          <label class="ctl"><input type="checkbox" id="fx-ghost"> Show hidden walls</label>
+        </div>
+        <p class="hint">Click any cell to add or remove a wall in the real world, then watch the robot find its way around it.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="block alt" id="race">
+  <div class="wrap">
+    <p class="eyebrow">Exploration · race</p>
+    <h2>Same world, same sensor, three strategies</h2>
+    <p class="lead">Each tick, every robot takes one step. Once two are done, the random walk is fast-forwarded so you can see how long it would really take. Try the other worlds: depth-first search does well in narrow corridors.</p>
+    <div class="lab">
+      <div class="head"><span class="title">Random walk vs. DFS vs. frontier</span>
+        <label class="ctl">World <select id="rc-world"><option value="office">Office</option><option value="hall">Open hall</option><option value="maze">Corridors</option></select></label>
+      </div>
+      <canvas id="rc-cv" role="img" aria-label="Three robots exploring the same world with random walk, depth-first search and frontier-based exploration"></canvas>
+      <div class="bars" id="rc-bars"></div>
+      <div class="controls" id="rc-ctl">
+        <div class="btns"><button class="btn primary" data-act="play">Play</button><button class="btn" data-act="step">Step</button><button class="btn" data-act="reset">Reset</button></div>
+        <label class="ctl">Speed <input type="range" data-act="speed" min="1" max="10" value="6"></label>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="planning">
+  <div class="wrap">
+    <p class="eyebrow">Using the map</p>
+    <h2>With a complete map, planning is easy</h2>
+    <p class="lead">Exploration only has to happen once. After that, every trip is a search on a known map. <b>Click anywhere on the map</b> to send the robot there.</p>
+    <div class="split">
+      <ol class="steps">
+        <li><span class="num">1</span><b>Spread</b><span>A wave grows out from the robot, one ring of cells at a time (breadth-first search).</span></li>
+        <li><span class="num">2</span><b>Trace back</b><span>When the wave reaches the goal, walk back down the rings: that is the shortest path.</span></li>
+        <li><span class="num">3</span><b>Drive</b><span>Follow the path. Every new goal reuses the same map.</span></li>
+      </ol>
+      <div class="lab">
+        <div class="head"><span class="title">Click to set a goal</span>
+          <label class="ctl">World <select id="pp-world"><option value="office">Office</option><option value="hall">Open hall</option><option value="maze">Corridors</option></select></label>
+        </div>
+        <div class="legend"><span><i class="sw sw-wave"></i>Searched</span><span><i class="sw sw-bot"></i>Robot</span><span>◎ Goal</span></div>
+        <canvas id="pp-cv" role="img" aria-label="A known map; clicking sets a goal and the robot searches outward, then drives the shortest path" style="cursor:pointer"></canvas>
+        <div class="stats" id="pp-stats"></div>
+        <div class="controls"><div class="btns"><button class="btn" id="pp-rand">Random goal</button></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="block darkband" id="summary">
+  <div class="wrap">
+    <p class="eyebrow" style="color:#F0954F">Summary</p>
+    <h2>Navigation in four parts</h2>
+    <p class="lead">Position: measure or estimate where the robot is. Sensing: measure obstacles such as walls and objects. Map: remember free space and obstacles. Path: compute the best route to the goal, then follow it.</p>
+    <div class="recipes">
+      <div class="recipe"><p class="eq">Position + Sensing → <b style="color:var(--on-dark)">Map</b></p><p class="big" style="color:#F0954F">SLAM</p><p class="small">Simultaneous Localization And Mapping</p></div>
+      <div class="recipe"><p class="eq">Position + Sensing + Map → <b style="color:var(--on-dark)">Path</b></p><p class="big" style="color:#9FC0FF">Navigation</p><p class="small">Getting from A to B, safely</p></div>
+    </div>
+    <p class="lead" style="margin:32px 0 0">This lesson built the map. With it, the robot can plan any trip it needs.</p>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Adapted from CSE 461 (Introduction to Robotics) lecture slides by Riad Ahmed, BRAC University.</span>
+    <span>Simulations are simplified for teaching: perfect position, noise-free sensors.</span>
+  </div>
+</footer>
+
+<script>
+(() => {
+'use strict';
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = (q, r = document) => r.querySelector(q);
+const FONT = 'Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const C  = {line:'#D6D1C4', unk:'#B9BFC8', emp:'#FBFAF6', occ:'#1C2633', fr:'#2F6FD6', bot:'#E8772E', ink:'#14202E', obs:'#8B95A3', out:'#D3D7DD'};
+const CD = {line:'#22303F', unk:'#2E3D50', emp:'#F1EDE4', occ:'#0B121A', fr:'#4C8DF0', bot:'#F08A3E', ink:'#14202E'};
+const D4 = [[1,0],[-1,0],[0,1],[0,-1]];
+
+function rng(s){ return function(){ s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+/* ---------- worlds ---------- */
+function genMaze(seed){
+  const r = rng(seed), cw = 11, ch = 7, NX = 2*cw+1, NY = 2*ch+1;
+  const g = Array.from({length:NY}, () => Array(NX).fill('#'));
+  const seen = new Uint8Array(cw*ch), st = [[0,0]]; seen[0] = 1; g[1][1] = '.';
+  while (st.length){
+    const [cx,cy] = st[st.length-1];
+    const nb = D4.map(([a,b]) => [cx+a, cy+b]).filter(([x,y]) => x>=0 && y>=0 && x<cw && y<ch && !seen[y*cw+x]);
+    if (!nb.length){ st.pop(); continue; }
+    const [nx,ny] = nb[r()*nb.length|0]; seen[ny*cw+nx] = 1;
+    g[1+2*ny][1+2*nx] = '.'; g[1+cy+ny][1+cx+nx] = '.'; st.push([nx,ny]);
+  }
+  for (let k = 0; k < 16; k++){ const x = 1 + (r()*(NX-2)|0), y = 1 + (r()*(NY-2)|0); if ((x+y) % 2 === 1) g[y][x] = '.'; }
+  return g.map(row => row.join(''));
+}
+const WORLDS = {
+  office: {start:[2,2], rows:[
+    '########################','#......#.......#.......#','#......#.......#.......#','#..............#.......#',
+    '#......#...............#','#......#.......#.......#','####.###.......####.####','#..............#.......#',
+    '#..............#.......#','#.....##...............#','#.....##.......#.......#','#..............#.......#',
+    '###.#####.######.......#','#.......#..............#','#.......#......#.......#','########################']},
+  hall: {start:[1,1], rows:[
+    '########################','#......................#','#......................#','#...##......##.....##..#',
+    '#...##......##.....##..#','#......................#','#......................#','#.........####.........#',
+    '#.........####.........#','#......................#','#...##......##.....##..#','#...##......##.....##..#',
+    '#......................#','#......................#','#......................#','########################']},
+  maze: {start:[1,1], rows: genMaze(7)}
+};
+
+class World {
+  constructor(key){ this.set(key); }
+  set(key){
+    const w = WORLDS[key]; this.key = key; this.NX = w.rows[0].length; this.NY = w.rows.length;
+    this.cells = new Uint8Array(this.NX*this.NY);
+    w.rows.forEach((row, j) => { for (let i = 0; i < this.NX; i++) this.cells[j*this.NX+i] = row[i] === '#' ? 1 : 0; });
+    this.start = w.start.slice(); this.recount();
+  }
+  isW(i,j){ return i < 0 || j < 0 || i >= this.NX || j >= this.NY || this.cells[j*this.NX+i] === 1; }
+  toggle(i,j){
+    if (i <= 0 || j <= 0 || i >= this.NX-1 || j >= this.NY-1) return false;
+    if (i === this.start[0] && j === this.start[1]) return false;
+    this.cells[j*this.NX+i] ^= 1; this.recount(); return true;
+  }
+  recount(){
+    const NX = this.NX, seen = new Uint8Array(this.cells.length), s = this.start[1]*NX + this.start[0], q = [s]; seen[s] = 1;
+    for (let k = 0; k < q.length; k++){ const c = q[k]; for (const [a,b] of D4){ const n = c+a+b*NX; if (!seen[n] && this.cells[n] === 0){ seen[n] = 1; q.push(n); } } }
+    this.reach = seen; this.free = q.length;
+  }
+}
+
+/* ---------- sensing & agents ---------- */
+function ray(W, m, x, y, a, R){
+  const dx = Math.cos(a), dy = Math.sin(a);
+  for (let s = .3; s <= R; s += .2){
+    const i = Math.floor(x+.5+dx*s), j = Math.floor(y+.5+dy*s);
+    if (W.isW(i,j)){ if (i>=0 && j>=0 && i<W.NX && j<W.NY) m[j*W.NX+i] = 2; return; }
+    m[j*W.NX+i] = 1;
+  }
+}
+function cone(W, m, x, y, h, R, B){ const n = Math.ceil(B*R*5)+2; for (let k = 0; k < n; k++) ray(W, m, x, y, h-B+2*B*k/(n-1), R); m[y*W.NX+x] = 1; }
+function sense(W, m, x, y, h){ cone(W, m, x, y, h, 4.5, .6); cone(W, m, x, y, h, 1.3, Math.PI); }
+const isF = (m, NX, c) => m[c] === 0 && (m[c+1] === 1 || m[c-1] === 1 || m[c+NX] === 1 || m[c-NX] === 1);
+function countF(m, NX){ let n = 0; for (let c = 0; c < m.length; c++) if (isF(m, NX, c)) n++; return n; }
+function complete(W, m){
+  const NX = W.NX;
+  for (let c = 0; c < m.length; c++){ if (m[c] !== 0) continue; for (const [a,b] of D4){ const n = c+a+b*NX; if (m[n] === 1 && W.reach[n]) return false; } }
+  return true;
+}
+function pctM(W, m){ let n = 0; for (let c = 0; c < m.length; c++) if (m[c] === 1 && W.reach[c]) n++; return Math.min(100, Math.round(100*n/W.free)); }
+
+const CAP = 4000;
+function agent(W, kind, seed = 1){
+  const N = W.NX*W.NY, [x,y] = W.start;
+  const A = {W, kind, m:new Uint8Array(N), x, y, h:0, steps:0, done:false, path:[], tgt:-1, vis:new Uint8Array(N), st:[], r:rng(seed)};
+  A.vis[y*W.NX+x] = 1; sense(W, A.m, x, y, 0); return A;
+}
+function mv(A, n){ const NX = A.W.NX, x = n % NX, y = (n-x)/NX; A.h = Math.atan2(y-A.y, x-A.x); A.x = x; A.y = y; A.steps++; sense(A.W, A.m, x, y, A.h); }
+function plan(A){
+  const NX = A.W.NX, m = A.m, P = new Int32Array(m.length).fill(-1), s = A.y*NX+A.x, q = [s]; P[s] = s;
+  for (let k = 0; k < q.length; k++){
+    const c = q[k];
+    for (const [a,b] of D4){ const n = c+a+b*NX; if (m[n] === 0){ const p = []; for (let z = c; z !== s; z = P[z]) p.unshift(z); A.path = p; A.tgt = n; return true; } }
+    for (const [a,b] of D4){ const n = c+a+b*NX; if (m[n] === 1 && P[n] < 0){ P[n] = c; q.push(n); } }
+  }
+  return false;
+}
+function stepF(A){
+  if (A.done) return;
+  if (!A.path.length || A.m[A.tgt]){ if (!plan(A)){ A.done = true; return; } }
+  if (A.path.length) mv(A, A.path.shift());
+  else { const t = A.tgt, NX = A.W.NX, i = t % NX; A.m[t] = A.W.isW(i, (t-i)/NX) ? 2 : 1; }
+}
+function stepD(A){
+  if (A.done) return;
+  const NX = A.W.NX, c = A.y*NX+A.x; let moved = false;
+  for (const [a,b] of D4){ const n = c+a+b*NX; if (A.m[n] === 1 && !A.vis[n]){ A.st.push(c); A.vis[n] = 1; mv(A, n); moved = true; break; } }
+  if (!moved){ if (!A.st.length){ A.done = true; return; } mv(A, A.st.pop()); }
+  if (complete(A.W, A.m)) A.done = true;
+}
+function stepR(A){
+  if (A.done) return;
+  const NX = A.W.NX, c = A.y*NX+A.x, o = D4.map(([a,b]) => c+a+b*NX).filter(n => A.m[n] === 1);
+  if (o.length) mv(A, o[A.r()*o.length|0]);
+  if (complete(A.W, A.m) || A.steps >= CAP) A.done = true;
+}
+
+/* ---------- drawing ---------- */
+function setSize(cv, h){
+  const w = cv.clientWidth, d = Math.min(window.devicePixelRatio || 1, 2);
+  cv.style.height = Math.round(h) + 'px';
+  cv.width = Math.max(1, Math.round(w*d)); cv.height = Math.max(1, Math.round(h*d));
+  const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); return g;
+}
+function grid(g, W, m, ox, oy, cs, o = {}){
+  const P = o.pal || C, NX = W.NX, NY = W.NY, p = cs > 14 ? 1 : .5;
+  g.fillStyle = P.line; g.fillRect(ox, oy, NX*cs, NY*cs);
+  for (let c = 0; c < NX*NY; c++){
+    const i = c % NX, j = (c-i)/NX; let col;
+    if (!m) col = W.cells[c] ? P.occ : P.emp;
+    else { const v = m[c]; col = v === 1 ? P.emp : v === 2 ? P.occ : P.unk; if (o.fr && v === 0 && isF(m, NX, c)) col = P.fr; }
+    g.fillStyle = col; g.fillRect(ox+i*cs+p, oy+j*cs+p, cs-2*p, cs-2*p);
+    if (o.ghost && m && m[c] === 0 && W.cells[c]){ g.fillStyle = 'rgba(20,32,46,.35)'; g.fillRect(ox+i*cs+cs*.22, oy+j*cs+cs*.22, cs*.56, cs*.56); }
+  }
+}
+function bot(g, ox, oy, cs, x, y, h, P = C){
+  const X = ox+(x+.5)*cs, Y = oy+(y+.5)*cs;
+  g.fillStyle = P.bot; g.beginPath(); g.arc(X, Y, cs*.4, 0, 7); g.fill();
+  if (cs >= 10){ g.strokeStyle = P.ink; g.lineWidth = Math.max(1.5, cs*.1); g.beginPath(); g.moveTo(X, Y); g.lineTo(X+Math.cos(h)*cs*.4, Y+Math.sin(h)*cs*.4); g.stroke(); }
+}
+function wedge(g, ox, oy, cs, x, y, h, R, B, col = 'rgba(232,119,46,.25)'){
+  const X = ox+(x+.5)*cs, Y = oy+(y+.5)*cs;
+  g.fillStyle = col; g.beginPath(); g.moveTo(X, Y); g.arc(X, Y, R*cs, h-B, h+B); g.closePath(); g.fill();
+}
+function pathLine(g, A, ox, oy, cs, col = C.bot){
+  if (A.done || !A.path.length) return;
+  const NX = A.W.NX;
+  g.strokeStyle = col; g.lineWidth = Math.max(2, cs*.12); g.setLineDash([cs*.25, cs*.2]); g.lineJoin = 'round';
+  g.beginPath(); g.moveTo(ox+(A.x+.5)*cs, oy+(A.y+.5)*cs);
+  for (const n of A.path){ const i = n % NX; g.lineTo(ox+(i+.5)*cs, oy+((n-i)/NX+.5)*cs); }
+  g.stroke(); g.setLineDash([]);
+  const t = A.tgt, i = t % NX; g.lineWidth = Math.max(2, cs*.1); g.strokeRect(ox+i*cs+cs*.12, oy+(t-i)/NX*cs+cs*.12, cs*.76, cs*.76);
+}
+function label(g, s, x, y, o = {}){
+  g.font = (o.w || 600) + ' ' + (o.size || 15) + 'px ' + FONT; g.fillStyle = o.color || C.ink;
+  g.textAlign = o.align || 'left'; g.textBaseline = 'top'; g.fillText(s, x, y);
+}
+function layoutN(w, W, n, {gap = 20, top = 26, maxCs = 34, minCs = 11} = {}){
+  let cs = Math.min(maxCs, (w - gap*(n-1)) / n / W.NX);
+  if (cs >= minCs || n === 1){
+    const pw = cs*W.NX, tot = n*pw + (n-1)*gap, ox0 = (w - tot)/2;
+    return {cs, h: top + cs*W.NY, p: Array.from({length:n}, (_, k) => ({ox: ox0 + k*(pw+gap), oy: top}))};
+  }
+  cs = Math.min(maxCs, w / W.NX);
+  const ph = top + cs*W.NY, ox = (w - cs*W.NX)/2;
+  return {cs, h: n*ph + (n-1)*gap, p: Array.from({length:n}, (_, k) => ({ox, oy: k*(ph+gap) + top}))};
+}
+function hit(cv, ev, L, W){
+  const r = cv.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
+  for (let k = 0; k < L.p.length; k++){
+    const {ox, oy} = L.p[k], i = Math.floor((x-ox)/L.cs), j = Math.floor((y-oy)/L.cs);
+    if (i >= 0 && j >= 0 && i < W.NX && j < W.NY) return {k, i, j};
+  }
+  return null;
+}
+function setHTML(el, html){ if (el._h !== html){ el._h = html; el.innerHTML = html; } }
+
+/* ---------- sim engine ---------- */
+const sims = [];
+function addSim(s){
+  s.last = 0; s.visible = false; s.dirty = true; s.speed = s.speed || 1; sims.push(s);
+  new IntersectionObserver(es => { for (const e of es) s.visible = e.isIntersecting; }, {rootMargin:'120px'}).observe(s.cv);
+  let lw = 0;
+  new ResizeObserver(() => { const w = s.cv.clientWidth; if (w && w !== lw){ lw = w; s.resize(); s.dirty = true; } }).observe(s.cv);
+  return s;
+}
+function frame(t){
+  for (const s of sims){
+    if (!s.visible || !s.g) continue;
+    if (s.playing && t - s.last >= s.interval()){ s.last = t; s.tick(t); s.dirty = true; }
+    if (s.dirty || s.live){ s.dirty = false; s.draw(t); }
+  }
+  requestAnimationFrame(frame);
+}
+function controls(root, s){
+  const play = $('[data-act=play]', root);
+  s.sync = () => {
+    if (!play) return;
+    play.textContent = s.playing ? 'Pause' : (s.finished && s.finished() ? 'Replay' : 'Play');
+    play.setAttribute('aria-pressed', String(!!s.playing));
+  };
+  play && play.addEventListener('click', () => { if (!s.playing && s.finished && s.finished()) s.reset(); s.playing = !s.playing; s.last = 0; s.dirty = true; s.sync(); });
+  const step = $('[data-act=step]', root);
+  step && step.addEventListener('click', () => { if (s.finished && s.finished()) return; s.playing = false; s.tick(performance.now()); s.dirty = true; s.sync(); });
+  const rs = $('[data-act=reset]', root);
+  rs && rs.addEventListener('click', () => { s.reset(); s.dirty = true; s.sync(); });
+  const sp = $('[data-act=speed]', root);
+  if (sp){ const f = () => { s.speed = Math.pow(2, (sp.value - 5)/1.5); }; sp.addEventListener('input', f); f(); }
+  s.sync();
+}
+const done = s => { s.playing = false; s.sync && s.sync(); };
+
+/* ---------- hero ---------- */
+{
+  const cv = $('#hero-cv'), W = new World('office'); let A, hold = 0, cs = 0;
+  const s = addSim({cv, playing: !RM, interval: () => 150,
+    reset(){ A = agent(W, 'F'); hold = 0; },
+    resize(){ cs = cv.clientWidth / W.NX; s.g = setSize(cv, cs*W.NY); },
+    tick(){ if (A.done){ if (++hold > 25) s.reset(); } else stepF(A); },
+    draw(){
+      const g = s.g; g.clearRect(0, 0, cv.clientWidth, cs*W.NY);
+      grid(g, W, A.m, 0, 0, cs, {fr:1, pal:CD});
+      if (!A.done){ wedge(g, 0, 0, cs, A.x, A.y, A.h, 4.5, .6, 'rgba(240,138,62,.3)'); pathLine(g, A, 0, 0, cs, CD.bot); }
+      bot(g, 0, 0, cs, A.x, A.y, A.h, CD);
+    }});
+  s.reset(); if (RM) while (!A.done) stepF(A);
+  const b = $('#hero-play');
+  const sync = () => { b.textContent = s.playing ? 'Pause' : 'Play'; b.setAttribute('aria-pressed', String(!s.playing)); };
+  b.addEventListener('click', () => { s.playing = !s.playing; sync(); }); sync();
+}
+
+/* ---------- occupancy grid from a floor plan ---------- */
+{
+  const cv = $('#og-cv'), sl = $('#og-res'), so = $('#og-res-out'), out = $('#og-out');
+  const U = 20, off = document.createElement('canvas'); off.width = 24*U; off.height = 16*U;
+  const o = off.getContext('2d', {willReadFrequently:true});
+  const RS = [[1,7.2,3,.9],[6,7.2,7,.9],[9,7.2,.9,7.6],[15,7.2,6,.9],[15,7.2,.9,4],[15,13,.9,1.8],[18,11,1.8,1.8]];
+  const poly = (c, s, ox, oy, p) => { c.beginPath(); p.forEach(([x,y], k) => k ? c.lineTo(ox+x*s, oy+y*s) : c.moveTo(ox+x*s, oy+y*s)); c.closePath(); c.fill(); };
+  function plan(c, s, ox, oy, wc, fc){
+    c.fillStyle = wc; poly(c, s, ox, oy, [[1,1],[19.4,1],[23,4.6],[23,15],[1,15]]);
+    c.fillStyle = fc; poly(c, s, ox, oy, [[1.85,1.85],[19.05,1.85],[22.15,4.95],[22.15,14.15],[1.85,14.15]]);
+    c.fillStyle = wc; RS.forEach(([x,y,w,h]) => c.fillRect(ox+x*s, oy+y*s, w*s, h*s));
+    c.beginPath(); c.arc(ox+12*s, oy+1.85*s, 1.5*s, 0, 7); c.fill();
+  }
+  plan(o, U, 0, 0, '#000', '#fff');
+  const px = o.getImageData(0, 0, off.width, off.height).data;
+  let cols, rows, G, L, hov = null;
+  const s = addSim({cv, playing:false, interval: () => 1e9, tick(){},
+    resize(){
+      const w = cv.clientWidth, gap = 28, top = 28;
+      if (w >= 640){ const u = (w-gap)/2/24; L = {u, pos:[[0,top],[24*u+gap,top]], h: top+16*u}; }
+      else { const u = w/24; L = {u, pos:[[0,top],[0,2*top+16*u+gap]], h: 2*(top+16*u)+gap}; }
+      s.g = setSize(cv, L.h);
+    },
+    draw(){
+      const g = s.g, {u, pos} = L, [lx,ly] = pos[0], [rx,ry] = pos[1];
+      g.clearRect(0, 0, cv.clientWidth, L.h);
+      label(g, 'Your world', lx, ly-24); label(g, 'The grid the robot builds', rx, ry-24);
+      plan(g, u, lx, ly, C.occ, C.emp);
+      const cw = 24*u/cols, ch = 16*u/rows;
+      g.strokeStyle = 'rgba(47,111,214,.45)'; g.lineWidth = 1; g.beginPath();
+      for (let i = 0; i <= cols; i++){ g.moveTo(lx+i*cw, ly); g.lineTo(lx+i*cw, ly+16*u); }
+      for (let j = 0; j <= rows; j++){ g.moveTo(lx, ly+j*ch); g.lineTo(lx+24*u, ly+j*ch); }
+      g.stroke();
+      g.fillStyle = C.line; g.fillRect(rx, ry, 24*u, 16*u);
+      const p = cw > 10 ? 1 : .5;
+      for (let c = 0; c < cols*rows; c++){ const i = c % cols, j = (c-i)/cols, v = G[c]; g.fillStyle = v === 1 ? C.emp : v === 2 ? C.occ : C.unk; g.fillRect(rx+i*cw+p, ry+j*ch+p, cw-2*p, ch-2*p); }
+      if (hov){ const [i,j] = hov; g.strokeStyle = C.bot; g.lineWidth = 3; g.strokeRect(lx+i*cw, ly+j*ch, cw, ch); g.strokeRect(rx+i*cw, ry+j*ch, cw, ch); }
+    }});
+  function classify(){
+    cols = +sl.value; rows = Math.round(cols*2/3); G = new Uint8Array(cols*rows); so.textContent = cols;
+    const cw = off.width/cols, ch = off.height/rows, cnt = [0,0,0];
+    for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++){
+      let a = 0, d = 0, n = 0;
+      const x0 = Math.floor(i*cw), x1 = Math.floor((i+1)*cw), y0 = Math.floor(j*ch), y1 = Math.floor((j+1)*ch);
+      for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++){ const k = (y*off.width+x)*4; n++; if (px[k+3] < 128) a++; else if (px[k] < 128) d++; }
+      const v = a > n/2 ? 0 : d >= n*.22 ? 2 : 1; G[j*cols+i] = v; cnt[v]++;
+    }
+    setHTML(out, `<span><b>${cols} × ${rows}</b> = ${cols*rows} cells</span><span><i class="sw sw-emp"></i>Empty <b>${cnt[1]}</b></span><span><i class="sw sw-occ"></i>Occupied <b>${cnt[2]}</b></span><span><i class="sw sw-unk"></i>Unknown <b>${cnt[0]}</b></span>`);
+    hov = null; s.dirty = true;
+  }
+  sl.addEventListener('input', classify);
+  cv.addEventListener('pointermove', e => {
+    if (!L) return; const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; hov = null;
+    for (const [ox,oy] of L.pos){ const i = Math.floor((x-ox)/(24*L.u/cols)), j = Math.floor((y-oy)/(16*L.u/rows)); if (i>=0 && j>=0 && i<cols && j<rows){ hov = [i,j]; break; } }
+    s.dirty = true;
+  });
+  cv.addEventListener('pointerleave', () => { hov = null; s.dirty = true; });
+  classify();
+}
+
+/* ---------- depth sensor model ---------- */
+{
+  const cv = $('#sm-cv'), NX = 18, NY = 12, X = 15, Y = 6;
+  const obs = new Uint8Array(NX*NY);
+  [[3,2,2,3],[7,6,2,3],[1,8,1,3],[4,10,3,1]].forEach(([x,y,w,h]) => { for (let j = y; j < y+h; j++) for (let i = x; i < x+w; i++) obs[j*NX+i] = 1; });
+  let R = 10, B = 18*Math.PI/180, h = Math.PI - .1, auto = !RM, mode = 'aim', cs = 0, ox = 0, t0 = 0, rHit = null;
+  const Rg = new Uint8Array(NX*NY), stats = $('#sm-stats'), autoBox = $('#sm-auto');
+  autoBox.checked = auto;
+  function comp(){
+    Rg.fill(0); const n = Math.max(60, Math.ceil(B*R*30));
+    for (let k = 0; k < n; k++){
+      const a = h-B+2*B*k/(n-1), dx = Math.cos(a), dy = Math.sin(a); let hitO = false;
+      for (let s = .3; s <= R; s += .08){
+        const i = Math.floor(X+.5+dx*s), j = Math.floor(Y+.5+dy*s);
+        if (i < 0 || j < 0 || i >= NX || j >= NY) break;
+        const c = j*NX+i;
+        if (hitO){ if (!Rg[c]) Rg[c] = 3; } else if (obs[c]){ Rg[c] = 2; hitO = true; } else if (Rg[c] !== 2) Rg[c] = 1;
+      }
+    }
+    rHit = null; const dx = Math.cos(h), dy = Math.sin(h);
+    for (let s = .3; s <= R; s += .05){ const i = Math.floor(X+.5+dx*s), j = Math.floor(Y+.5+dy*s); if (i<0||j<0||i>=NX||j>=NY) break; if (obs[j*NX+i]){ rHit = s; break; } }
+  }
+  function T(g, str, x, y, col){
+    g.font = '600 18px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.lineWidth = 5; g.strokeStyle = 'rgba(251,250,246,.92)'; g.strokeText(str, x, y); g.fillStyle = col; g.fillText(str, x, y);
+  }
+  const s = addSim({cv, playing:false, live:true, interval: () => 1e9, tick(){},
+    resize(){ const w = cv.clientWidth; cs = Math.min(46, w/NX); ox = (w - cs*NX)/2; s.g = setSize(cv, cs*NY); },
+    draw(t){
+      if (auto){ if (!t0) t0 = t; h = Math.PI + .55*Math.sin((t-t0)/1000*.5); }
+      comp(); const g = s.g;
+      g.clearRect(0, 0, cv.clientWidth, cs*NY);
+      g.fillStyle = C.line; g.fillRect(ox, 0, NX*cs, NY*cs);
+      const cnt = [0,0,0,0];
+      for (let c = 0; c < NX*NY; c++){
+        const i = c % NX, j = (c-i)/NX, v = Rg[c]; cnt[v]++;
+        g.fillStyle = v === 1 ? C.emp : v === 2 ? C.occ : v === 3 ? C.obs : C.out;
+        g.fillRect(ox+i*cs+1, j*cs+1, cs-2, cs-2);
+        if (obs[c] && v !== 2){ g.strokeStyle = C.ink; g.lineWidth = 2; g.setLineDash([5,4]); g.strokeRect(ox+i*cs+4, j*cs+4, cs-8, cs-8); g.setLineDash([]); }
+      }
+      const px = ox+(X+.5)*cs, py = (Y+.5)*cs;
+      g.strokeStyle = C.bot; g.lineWidth = 2.5; g.setLineDash([7,6]); g.beginPath(); g.arc(px, py, R*cs, h-B, h+B); g.stroke(); g.setLineDash([]);
+      g.beginPath(); g.moveTo(px, py); g.lineTo(px+Math.cos(h-B)*R*cs, py+Math.sin(h-B)*R*cs); g.moveTo(px, py); g.lineTo(px+Math.cos(h+B)*R*cs, py+Math.sin(h+B)*R*cs); g.stroke();
+      const rr = rHit ?? R, ex = px+Math.cos(h)*rr*cs, ey = py+Math.sin(h)*rr*cs;
+      g.lineWidth = 4; g.beginPath(); g.moveTo(px, py); g.lineTo(ex, ey); g.stroke();
+      if (rHit != null){ g.fillStyle = C.bot; g.beginPath(); g.arc(ex, ey, 6, 0, 7); g.fill(); }
+      g.fillStyle = C.bot; g.beginPath(); g.arc(px, py, cs*.42, 0, 7); g.fill();
+      g.strokeStyle = C.ink; g.lineWidth = 3; g.beginPath(); g.moveTo(px, py); g.lineTo(px+Math.cos(h)*cs*.42, py+Math.sin(h)*cs*.42); g.stroke();
+      if (rHit != null) T(g, 'r', (px+ex)/2 - Math.sin(h)*18, (py+ey)/2 + Math.cos(h)*18, C.ink);
+      T(g, 'R', px+Math.cos(h-B)*(R*cs+14), py+Math.sin(h-B)*(R*cs+14), C.accent || '#B5541A');
+      T(g, 'B', px+Math.cos(h+B*.5)*cs*2.4, py+Math.sin(h+B*.5)*cs*2.4, '#B5541A');
+      T(g, 'p', px+cs*.9, py, C.ink);
+      setHTML(stats, `<span>r = <b>${rHit != null ? rHit.toFixed(1) + ' cells' : 'no hit within R'}</b></span><span><i class="sw sw-emp"></i>Empty <b>${cnt[1]}</b></span><span><i class="sw sw-occ"></i>Occupied <b>${cnt[2]}</b></span><span><i class="sw sw-obs"></i>Hidden <b>${cnt[3]}</b></span>`);
+    }});
+  const aim = e => {
+    const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    h = Math.atan2(y - (Y+.5)*cs, x - (ox+(X+.5)*cs)); auto = false; autoBox.checked = false;
+  };
+  cv.addEventListener('pointermove', e => { if (mode === 'aim' && (e.pointerType === 'mouse' || e.buttons)) aim(e); });
+  cv.addEventListener('pointerdown', e => {
+    if (mode === 'aim'){ aim(e); return; }
+    const r = cv.getBoundingClientRect(), i = Math.floor((e.clientX - r.left - ox)/cs), j = Math.floor((e.clientY - r.top)/cs);
+    if (i >= 0 && j >= 0 && i < NX && j < NY && !(i === X && j === Y)) obs[j*NX+i] ^= 1;
+  });
+  document.querySelectorAll('#sensors [data-mode]').forEach(b => b.addEventListener('click', () => {
+    mode = b.dataset.mode; document.querySelectorAll('#sensors [data-mode]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    cv.style.cursor = mode === 'aim' ? 'crosshair' : 'cell';
+  }));
+  const Rin = $('#sm-R'), Bin = $('#sm-B');
+  Rin.addEventListener('input', () => { R = +Rin.value; $('#sm-R-out').textContent = R; });
+  Bin.addEventListener('input', () => { B = +Bin.value*Math.PI/180; $('#sm-B-out').textContent = '±' + Bin.value + '°'; });
+  autoBox.addEventListener('change', () => { auto = autoBox.checked; t0 = 0; });
+}
+
+/* ---------- simplest vs better ---------- */
+{
+  const cv = $('#sb-cv'), W = new World('office'), N = 500, stats = $('#sb-stats');
+  let mL, mR, x, y, h, dx, dy, n, r, L;
+  const s = addSim({cv, playing: !RM, interval: () => 110/s.speed,
+    reset(){ const NN = W.NX*W.NY; mL = new Uint8Array(NN); mR = new Uint8Array(NN); [x,y] = W.start; h = 0; dx = 1; dy = 0; n = 0; r = rng(11); mL[y*W.NX+x] = 1; cone(W, mR, x, y, h, 4.5, .6); },
+    finished: () => n >= N,
+    tick(){
+      if (n >= N) return;
+      const o = D4.filter(([a,b]) => !W.isW(x+a, y+b)); let d = o.find(([a,b]) => a === dx && b === dy);
+      if (!d || r() < .25) d = o[r()*o.length|0];
+      [dx,dy] = d; x += dx; y += dy; h = Math.atan2(dy, dx); mL[y*W.NX+x] = 1; cone(W, mR, x, y, h, 4.5, .6); n++;
+      if (n >= N) done(s);
+    },
+    resize(){ L = layoutN(cv.clientWidth, W, 2, {maxCs:30}); s.g = setSize(cv, L.h); },
+    draw(){
+      const g = s.g, cs = L.cs, [a, b] = L.p; g.clearRect(0, 0, cv.clientWidth, L.h);
+      label(g, 'Simplest: only my own cell', a.ox, a.oy-24); label(g, 'Better: everything in the cone', b.ox, b.oy-24);
+      grid(g, W, mL, a.ox, a.oy, cs); bot(g, a.ox, a.oy, cs, x, y, h);
+      grid(g, W, mR, b.ox, b.oy, cs); wedge(g, b.ox, b.oy, cs, x, y, h, 4.5, .6); bot(g, b.ox, b.oy, cs, x, y, h);
+      setHTML(stats, `<span>Steps <b>${n}</b> / ${N}</span><span>Simplest model mapped <b>${pctM(W, mL)}%</b></span><span>Cone model mapped <b>${pctM(W, mR)}%</b></span>`);
+    }});
+  s.reset(); controls($('#sb-ctl'), s);
+}
+
+/* ---------- mapping algorithm, step by step ---------- */
+{
+  const cv = $('#al-cv'), W = new World('office'), lis = [...document.querySelectorAll('#al-steps li')], stats = $('#al-stats');
+  let m, x, y, h, steps, ph, cands, r, L, fin;
+  const hl = k => lis.forEach((li, i) => li.classList.toggle('on', i === k-1));
+  const PH = {init:'1 · Initialize', update:'2 · Update', choose:'3 · Move: look at neighbours', move:'3 · Move', loop:'4 · Repeat'};
+  let label3 = 'init';
+  const s = addSim({cv, playing:false, interval: () => 140/s.speed,
+    reset(){ m = new Uint8Array(W.NX*W.NY); [x,y] = W.start; h = 0; steps = 0; ph = 'update'; cands = []; r = rng(3); fin = false; label3 = 'init'; hl(1); },
+    finished: () => fin,
+    tick(){
+      if (fin) return;
+      const NX = W.NX;
+      if (ph === 'update'){ sense(W, m, x, y, h); ph = 'choose'; label3 = 'update'; hl(2); }
+      else if (ph === 'choose'){ const c = y*NX+x; cands = D4.map(([a,b]) => c+a+b*NX).filter(n => m[n] === 1); ph = 'move'; label3 = 'choose'; hl(3); }
+      else if (ph === 'move'){ const n = cands[r()*cands.length|0], nx = n % NX, ny = (n-nx)/NX; h = Math.atan2(ny-y, nx-x); x = nx; y = ny; steps++; cands = []; ph = 'loop'; label3 = 'move'; hl(3); }
+      else { ph = 'update'; label3 = 'loop'; hl(4); if (complete(W, m) || steps >= 3000){ fin = true; done(s); } }
+    },
+    resize(){ L = layoutN(cv.clientWidth, W, 2, {maxCs:30}); s.g = setSize(cv, L.h); },
+    draw(){
+      const g = s.g, cs = L.cs, [a, b] = L.p, NX = W.NX; g.clearRect(0, 0, cv.clientWidth, L.h);
+      label(g, 'The real world (hidden)', a.ox, a.oy-24); label(g, 'The robot’s grid', b.ox, b.oy-24);
+      grid(g, W, null, a.ox, a.oy, cs); wedge(g, a.ox, a.oy, cs, x, y, h, 4.5, .6); bot(g, a.ox, a.oy, cs, x, y, h);
+      grid(g, W, m, b.ox, b.oy, cs);
+      g.strokeStyle = C.bot; g.lineWidth = 2.5;
+      for (const n of cands){ const i = n % NX, j = (n-i)/NX; g.strokeRect(b.ox+i*cs+2, b.oy+j*cs+2, cs-4, cs-4); }
+      bot(g, b.ox, b.oy, cs, x, y, h);
+      setHTML(stats, `<span>Steps <b>${steps}</b></span><span>Free space mapped <b>${pctM(W, m)}%</b></span><span>Now: <b>${PH[label3]}</b></span>${fin ? '<span class="done">' + (pctM(W, m) < 100 ? 'Gave up' : 'Map complete') + '</span>' : ''}`);
+    }});
+  s.reset(); controls($('#al-ctl'), s);
+}
+
+/* ---------- frontier explorer ---------- */
+{
+  const cv = $('#fx-cv'), sel = $('#fx-world'), gh = $('#fx-ghost'), W = new World('office'), stats = $('#fx-stats');
+  let A, L;
+  const s = addSim({cv, playing:false, interval: () => 180/s.speed,
+    reset(){ A = agent(W, 'F'); },
+    finished: () => A.done,
+    tick(){ stepF(A); if (A.done) done(s); },
+    resize(){ L = layoutN(cv.clientWidth, W, 1, {top:0, maxCs:36}); s.g = setSize(cv, L.h); },
+    draw(){
+      const g = s.g, cs = L.cs, {ox, oy} = L.p[0]; g.clearRect(0, 0, cv.clientWidth, L.h);
+      grid(g, W, A.m, ox, oy, cs, {fr:1, ghost:gh.checked});
+      if (!A.done){ wedge(g, ox, oy, cs, A.x, A.y, A.h, 4.5, .6); pathLine(g, A, ox, oy, cs); }
+      bot(g, ox, oy, cs, A.x, A.y, A.h);
+      const nf = countF(A.m, W.NX);
+      setHTML(stats, `<span>Frontier cells <b>${nf}</b></span><span>Steps <b>${A.steps}</b></span><span>Free space mapped <b>${pctM(W, A.m)}%</b></span>${A.done ? '<span class="done">No reachable frontier left: map complete</span>' : ''}`);
+    }});
+  s.reset(); controls($('#fx-ctl'), s);
+  sel.addEventListener('change', () => { W.set(sel.value); s.reset(); s.resize(); s.dirty = true; s.sync(); });
+  gh.addEventListener('change', () => { s.dirty = true; });
+  cv.addEventListener('pointerdown', e => { const hh = hit(cv, e, L, W); if (hh && W.toggle(hh.i, hh.j)){ s.reset(); s.dirty = true; s.sync(); } });
+}
+
+/* ---------- race ---------- */
+{
+  const cv = $('#rc-cv'), sel = $('#rc-world'), W = new World('office'), bars = $('#rc-bars');
+  const NAMES = ['Random walk', 'Depth-first search', 'Frontier-based'], COLS = ['#8B95A3', '#1C2633', '#2F6FD6'];
+  bars.innerHTML = NAMES.map((n, k) => `<div class="bar"><span>${n}</span><span class="track"><span class="fill" style="background:${COLS[k]}"></span></span><span class="val"></span></div>`).join('');
+  const fills = [...bars.querySelectorAll('.fill')], vals = [...bars.querySelectorAll('.val')];
+  let Ag, L;
+  const s = addSim({cv, playing:false, interval: () => 90/s.speed,
+    reset(){ Ag = [agent(W, 'R', 3), agent(W, 'D', 1), agent(W, 'F', 1)]; },
+    finished: () => Ag.every(a => a.done),
+    tick(){
+      const [R, D, F] = Ag; stepF(F); stepD(D);
+      const k = F.done && D.done ? 8 : 1; for (let i = 0; i < k; i++) stepR(R);
+      if (s.finished()) done(s);
+    },
+    resize(){ L = layoutN(cv.clientWidth, W, 3, {maxCs:22, minCs:10}); s.g = setSize(cv, L.h); },
+    draw(){
+      const g = s.g, cs = L.cs; g.clearRect(0, 0, cv.clientWidth, L.h);
+      const ff = Ag[1].done && Ag[2].done && !Ag[0].done, mx = Math.max(1, ...Ag.map(a => a.steps));
+      Ag.forEach((A, k) => {
+        const {ox, oy} = L.p[k];
+        label(g, NAMES[k] + (k === 0 && ff ? '  (fast-forward ×8)' : ''), ox, oy-24, {color: k === 2 ? '#2459B8' : C.ink});
+        grid(g, W, A.m, ox, oy, cs); bot(g, ox, oy, cs, A.x, A.y, A.h);
+        fills[k].style.width = (100*A.steps/mx).toFixed(1) + '%';
+        const p = pctM(W, A.m);
+        setHTML(vals[k], `<b>${A.steps}</b> steps · ${A.done ? (p < 100 ? 'gave up at ' + p + '%' : 'complete') : p + '% mapped'}`);
+      });
+    }});
+  s.reset(); controls($('#rc-ctl'), s);
+  sel.addEventListener('change', () => { W.set(sel.value); s.reset(); s.resize(); s.dirty = true; s.sync(); });
+}
+
+/* ---------- path planning on the finished map ---------- */
+{
+  const cv = $('#pp-cv'), sel = $('#pp-world'), W = new World('office'), stats = $('#pp-stats');
+  let x, y, goal = -1, dist = null, path = [], ring = 0, ph = 'idle', wait = 0, pi = 0, L, msg = 'Click an empty cell to set a goal.';
+  function bfs(){
+    const NX = W.NX; dist = new Int16Array(W.NX*W.NY).fill(-1); const s0 = y*NX+x, q = [s0]; dist[s0] = 0;
+    for (let k = 0; k < q.length; k++){ const c = q[k]; for (const [a,b] of D4){ const n = c+a+b*NX; if (W.cells[n] === 0 && dist[n] < 0){ dist[n] = dist[c]+1; q.push(n); } } }
+  }
+  function setGoal(c){
+    bfs();
+    if (W.cells[c]){ msg = 'That cell is a wall. Pick an empty one.'; s.dirty = true; return; }
+    if (dist[c] < 0){ msg = 'The robot can’t reach that cell.'; s.dirty = true; return; }
+    if (dist[c] === 0){ msg = 'The robot is already there.'; s.dirty = true; return; }
+    goal = c; path = []; const NX = W.NX, s0 = y*NX+x;
+    for (let z = c; z !== s0;){ path.unshift(z); for (const [a,b] of D4){ const n = z+a+b*NX; if (dist[n] === dist[z]-1){ z = n; break; } } }
+    pi = 0; wait = 0; msg = '';
+    if (RM){ ring = dist[goal]; ph = 'path'; s.playing = false; } else { ring = 0; ph = 'wave'; s.playing = true; }
+    s.dirty = true;
+  }
+  function randomGoal(){ bfs(); const c = []; for (let k = 0; k < dist.length; k++) if (dist[k] >= 10) c.push(k); if (c.length) setGoal(c[Math.random()*c.length|0]); }
+  const s = addSim({cv, playing:false, interval: () => 55,
+    reset(){ [x,y] = W.start; goal = -1; path = []; ph = 'idle'; dist = null; msg = 'Click an empty cell to set a goal.'; },
+    tick(){
+      if (ph === 'wave'){ if (++ring > dist[goal]){ ph = 'path'; wait = 0; } }
+      else if (ph === 'path'){ if (++wait > 10) ph = 'drive'; }
+      else if (ph === 'drive'){ if (++wait % 2) return; const n = path[pi++]; x = n % W.NX; y = (n-x)/W.NX; if (pi >= path.length){ ph = 'arrived'; s.playing = false; } }
+    },
+    resize(){ L = layoutN(cv.clientWidth, W, 1, {top:0, maxCs:36}); s.g = setSize(cv, L.h); },
+    draw(){
+      const g = s.g, cs = L.cs, {ox, oy} = L.p[0], NX = W.NX; g.clearRect(0, 0, cv.clientWidth, L.h);
+      grid(g, W, null, ox, oy, cs);
+      let searched = 0;
+      if (dist && goal >= 0 && ph !== 'arrived' && ph !== 'idle'){
+        const lim = ph === 'wave' ? ring : dist[goal];
+        for (let c = 0; c < dist.length; c++){ if (dist[c] < 0 || dist[c] > lim) continue; searched++; const i = c % NX, j = (c-i)/NX;
+          g.fillStyle = ph === 'wave' && dist[c] === ring ? 'rgba(47,111,214,.55)' : 'rgba(47,111,214,.18)'; g.fillRect(ox+i*cs+1, oy+j*cs+1, cs-2, cs-2); }
+      }
+      if ((ph === 'path' || ph === 'drive') && path.length){
+        g.strokeStyle = C.bot; g.lineWidth = Math.max(3, cs*.16); g.lineJoin = 'round'; g.beginPath(); g.moveTo(ox+(x+.5)*cs, oy+(y+.5)*cs);
+        for (let k = ph === 'drive' ? pi : 0; k < path.length; k++){ const n = path[k], i = n % NX; g.lineTo(ox+(i+.5)*cs, oy+((n-i)/NX+.5)*cs); }
+        g.stroke();
+      }
+      if (goal >= 0){ const i = goal % NX, j = (goal-i)/NX, GX = ox+(i+.5)*cs, GY = oy+(j+.5)*cs;
+        g.strokeStyle = C.ink; g.lineWidth = Math.max(2.5, cs*.12); g.beginPath(); g.arc(GX, GY, cs*.36, 0, 7); g.stroke(); g.fillStyle = C.ink; g.beginPath(); g.arc(GX, GY, cs*.12, 0, 7); g.fill(); }
+      bot(g, ox, oy, cs, x, y, 0);
+      const info = ph === 'wave' ? `Searching outward… ring <b>${ring}</b>` : ph === 'path' || ph === 'drive' ? `Searched <b>${searched}</b> cells · shortest path <b>${path.length}</b> steps` : ph === 'arrived' ? `Arrived after <b>${path.length}</b> steps. Click to set another goal.` : '';
+      setHTML(stats, (info ? `<span>${info}</span>` : '') + (msg ? `<span>${msg}</span>` : ''));
+    }});
+  s.reset();
+  cv.addEventListener('pointerdown', e => { const hh = hit(cv, e, L, W); if (hh) setGoal(hh.j*W.NX + hh.i); });
+  $('#pp-rand').addEventListener('click', randomGoal);
+  sel.addEventListener('change', () => { W.set(sel.value); s.reset(); s.resize(); s.dirty = true; });
+}
+
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
